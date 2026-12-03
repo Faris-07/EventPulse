@@ -44,4 +44,22 @@ namespace EventPulse.Api.Models
         public decimal Price { get; set; }
         public int AvailableStock { get; set; }
     }
+
+    public enum TicketHoldStatus
+    {
+        Active,
+        Expired,
+        Confirmed
+    }
+
+    public class TicketHold
+    {
+        public string HoldId { get; set; }
+        public int EventId { get; set; }
+        public string TicketTypeId { get; set; }
+        public int Quantity { get; set; }
+        public decimal Subtotal { get; set; }
+        public DateTime ExpirationTimestamp { get; set; }
+        public TicketHoldStatus Status { get; set; }
+    }
 }

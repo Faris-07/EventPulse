@@ -22,6 +22,7 @@ namespace EventPulse.Tests.Unit
             // Assert
             result.Should().NotBeNull();
             result.HoldId.Should().StartWith("HOLD-");
+            result.HoldId.Should().HaveLength(13);
             result.Quantity.Should().Be(2);
             result.Subtotal.Should().Be(100.00m);
             result.ExpirationTimestamp.Should().BeCloseTo(DateTime.UtcNow.AddMinutes(10), TimeSpan.FromSeconds(5));
@@ -57,5 +58,65 @@ namespace EventPulse.Tests.Unit
             act.Should().Throw<InvalidOperationException>()
                .WithMessage("Insufficient stock. Only 1 remaining.");
         }
+
+
+        [Fact]
+        public void TryGetHold_AtExpirationTime_MarksHoldAsExpired()
+        {
+            // Arrange
+            var currentTime = new DateTime(
+                2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
+
+            var sut = new TicketOrderService(() => currentTime);
+
+            var createdHold = sut.CreateHold(
+                new HoldRequest(1, "GA", 2));
+
+            // Act - advance time to exactly 10 minutes
+            currentTime = currentTime.AddMinutes(10);
+
+            var found = sut.TryGetHold(
+                createdHold.HoldId, out var hold);
+
+            // Assert
+            found.Should().BeTrue();
+            hold.Should().NotBeNull();
+            hold.Status.Should().Be(TicketHoldStatus.Expired);
+        }
+
+        [Fact]
+        public void CreateHold_AfterExpiration_RestoresInventory()
+        {
+            // Arrange
+            var currentTime = new DateTime(
+                2026, 12, 3, 12, 0, 0, DateTimeKind.Utc);
+
+            var sut = new TicketOrderService(() => currentTime);
+
+            // GA stock starts at 10.
+            // Two holds of 4 leave only 2 available.
+            var firstHold = sut.CreateHold(
+                new HoldRequest(1, "GA", 4));
+
+            var secondHold = sut.CreateHold(
+                new HoldRequest(1, "GA", 4));
+
+            // Act - both reservations reach their expiry time.
+            currentTime = currentTime.AddMinutes(10);
+
+            // Creating another hold should first restore expired stock.
+            var thirdHold = sut.CreateHold(
+                new HoldRequest(1, "GA", 4));
+
+            // Assert
+            thirdHold.Should().NotBeNull();
+
+            sut.TryGetHold(firstHold.HoldId, out var expiredFirst);
+            sut.TryGetHold(secondHold.HoldId, out var expiredSecond);
+
+            expiredFirst.Status.Should().Be(TicketHoldStatus.Expired);
+            expiredSecond.Status.Should().Be(TicketHoldStatus.Expired);
+        }
+
     }
 }
