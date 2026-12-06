@@ -1,5 +1,6 @@
-using Microsoft.Playwright;
+﻿using Microsoft.Playwright;
 using System.Threading.Tasks;
+using static Microsoft.Playwright.Assertions;
 
 namespace EventPulse.Tests.E2E.Pages
 {
@@ -77,6 +78,26 @@ namespace EventPulse.Tests.E2E.Pages
         public Task IncreaseQuantityAsync()
         {
             return IncreaseQuantityButton.ClickAsync();
+        }
+
+        public Task WaitForQuantityAsync(string expectedQuantity)
+        {
+            return Expect(Quantity).ToHaveTextAsync(
+                expectedQuantity,
+                new LocatorAssertionsToHaveTextOptions
+                {
+                    Timeout = 10000
+                });
+        }
+
+        public Task WaitForEstimatedTotalAsync(string expectedTotal)
+        {
+            return Expect(EstimatedTotal).ToHaveTextAsync(
+                expectedTotal,
+                new LocatorAssertionsToHaveTextOptions
+                {
+                    Timeout = 10000
+                });
         }
 
         public Task<string> GetQuantityAsync()

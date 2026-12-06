@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using EventPulse.Tests.E2E.Pages;
@@ -62,8 +62,15 @@ namespace EventPulse.Tests.E2E
             // Select General Admission tickets.
             await _ticketSelectionPage.SelectTicketTypeAsync("GA");
 
+            // Wait for Blazor Server to update the estimated total.
+            await _ticketSelectionPage.WaitForEstimatedTotalAsync("£50.00");
+
             // Increase the quantity from one to two.
             await _ticketSelectionPage.IncreaseQuantityAsync();
+
+            // Wait for the quantity and estimated total to update.
+            await _ticketSelectionPage.WaitForQuantityAsync("2");
+            await _ticketSelectionPage.WaitForEstimatedTotalAsync("£100.00");
 
             // Verify the quantity and estimated total.
             var quantity =
