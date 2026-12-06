@@ -427,3 +427,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Allow E2E project to be tracked
+!tests/EventPulse.Tests.E2E/
