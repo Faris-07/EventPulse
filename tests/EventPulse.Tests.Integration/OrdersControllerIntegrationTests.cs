@@ -86,5 +86,45 @@ namespace EventPulse.Tests.Integration
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
+
+
+        [Fact]
+        public async Task CreateHold_InsufficientStock_Returns400BadRequest()
+        {
+            // Arrange - reserve 4 of the 5 available VIP tickets.
+            var firstRequest = new HoldRequest(1, "VIP", 4);
+            var firstContent = new StringContent(
+                JsonSerializer.Serialize(firstRequest),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            // Act - create the first hold.
+            var firstResponse = await _client.PostAsync(
+                "/api/orders/hold", firstContent);
+
+            // Assert - the first hold should succeed.
+            firstResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+
+            // Arrange - only 1 VIP ticket remains.
+            var secondRequest = new HoldRequest(1, "VIP", 2);
+            var secondContent = new StringContent(
+                JsonSerializer.Serialize(secondRequest),
+                Encoding.UTF8,
+                "application/json"
+            );
+
+            // Act - request more tickets than are available.
+            var secondResponse = await _client.PostAsync(
+                "/api/orders/hold", secondContent);
+
+            // Assert - insufficient stock should return 400.
+            secondResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+            var responseBody = await secondResponse.Content.ReadAsStringAsync();
+
+            responseBody.Should().Contain(
+                "Insufficient stock. Only 1 remaining.");
+        }
     }
 }
