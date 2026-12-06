@@ -1,0 +1,179 @@
+
+.eventpulse-page {
+    min-height: calc(100vh - 2rem);
+    padding: 3rem 1rem;
+    background: #f4f6fa;
+}
+
+.ticket-shell {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 2.5rem;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(20, 35, 60, 0.07);
+}
+
+.eyebrow {
+    margin-bottom: 0.75rem;
+    color: #5267a5;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.ticket-shell h1 {
+    margin-bottom: 0.75rem;
+    color: #182235;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.intro {
+    margin-bottom: 2rem;
+    color: #647084;
+    line-height: 1.6;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.6rem;
+    color: #263348;
+    font-weight: 600;
+}
+
+.ticket-select {
+    width: 100%;
+    padding: 0.85rem;
+    border: 1px solid #ccd3df;
+    border-radius: 8px;
+    background: #fff;
+    color: #263348;
+}
+
+.quantity-stepper {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.quantity-stepper button {
+    width: 42px;
+    height: 42px;
+    border: 1px solid #ccd3df;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+
+.quantity-stepper button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.quantity-stepper output {
+    min-width: 32px;
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.field-help {
+    margin-top: 0.5rem;
+    color: #647084;
+    font-size: 0.85rem;
+}
+
+.price-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 2rem 0 1.5rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid #e4e8ef;
+    border-bottom: 1px solid #e4e8ef;
+    color: #263348;
+}
+
+.price-summary strong {
+    font-size: 1.4rem;
+}
+
+.hold-button {
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: 8px;
+    background: #263f82;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.hold-button:hover:not(:disabled) {
+    background: #1c316b;
+}
+
+.hold-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.error-banner {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid #e3a5a5;
+    border-radius: 8px;
+    background: #fff0f0;
+    color: #922d2d;
+}
+
+.hold-confirmation {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid #cbd8ee;
+    border-radius: 8px;
+    background: #f7f9ff;
+    color: #263348;
+}
+
+.success-message {
+    color: #236b47;
+    font-weight: 700;
+}
+
+.expired-message {
+    color: #922d2d;
+    font-weight: 600;
+}
+
+.countdown-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.25rem;
+    padding: 1rem;
+    border-radius: 8px;
+    background: #e9eefb;
+}
+
+.countdown-panel strong {
+    color: #263f82;
+    font-size: 1.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+    .ticket-shell {
+        padding: 1.5rem;
+    }
+
+    .ticket-shell h1 {
+        font-size: 1.6rem;
+    }
+}
