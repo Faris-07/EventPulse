@@ -46,10 +46,10 @@ jobs:
         run: |
           $env:ASPNETCORE_ENVIRONMENT = "Development"
 
-          # Start API on port 5000
-          $env:ASPNETCORE_URLS = "http://localhost:5000"
+          # Start API on IPv4 loopback, port 5000
+          $env:ASPNETCORE_URLS = "http://127.0.0.1:5000"
 
-          Start-Process -FilePath "dotnet" -ArgumentList @(
+          $apiProcess = Start-Process -FilePath "dotnet" -ArgumentList @(
             "run",
             "--project", "src/EventPulse.Api/EventPulse.Api.csproj",
             "--configuration", "Release",
@@ -59,11 +59,11 @@ jobs:
             -RedirectStandardOutput "$env:RUNNER_TEMP\eventpulse-api.log" `
             -RedirectStandardError "$env:RUNNER_TEMP\eventpulse-api-error.log"
 
-          # Start frontend on port 5002 and configure its API URL
-          $env:ASPNETCORE_URLS = "http://localhost:5002"
-          $env:ApiBaseUrl = "http://localhost:5000"
+          # Start frontend on IPv4 loopback, port 5002
+          $env:ASPNETCORE_URLS = "http://127.0.0.1:5002"
+          $env:ApiBaseUrl = "http://127.0.0.1:5000"
 
-          Start-Process -FilePath "dotnet" -ArgumentList @(
+          $webProcess = Start-Process -FilePath "dotnet" -ArgumentList @(
             "run",
             "--project", "src/EventPulse.Web/EventPulse.Web.csproj",
             "--configuration", "Release",
@@ -73,15 +73,22 @@ jobs:
             -RedirectStandardOutput "$env:RUNNER_TEMP\eventpulse-web.log" `
             -RedirectStandardError "$env:RUNNER_TEMP\eventpulse-web-error.log"
 
+          Write-Host "API process ID: $($apiProcess.Id)"
+          Write-Host "Frontend process ID: $($webProcess.Id)"
+
           # Wait for both applications to become available
           $apiReady = $false
           $webReady = $false
           $deadline = (Get-Date).AddSeconds(60)
 
           while ((Get-Date) -lt $deadline -and (-not $apiReady -or -not $webReady)) {
+
             if (-not $apiReady) {
               try {
-                $response = Invoke-WebRequest -Uri "http://localhost:5000/swagger/v1/swagger.json" -TimeoutSec 5
+                $response = Invoke-WebRequest `
+                  -Uri "http://127.0.0.1:5000/swagger/v1/swagger.json" `
+                  -TimeoutSec 5
+
                 $apiReady = ($response.StatusCode -eq 200)
               }
               catch {}
@@ -89,7 +96,10 @@ jobs:
 
             if (-not $webReady) {
               try {
-                $response = Invoke-WebRequest -Uri "http://localhost:5002/" -TimeoutSec 5
+                $response = Invoke-WebRequest `
+                  -Uri "http://127.0.0.1:5002/" `
+                  -TimeoutSec 5
+
                 $webReady = ($response.StatusCode -eq 200)
               }
               catch {}
@@ -101,10 +111,40 @@ jobs:
           }
 
           if (-not $apiReady -or -not $webReady) {
+            Write-Host "API standard output:"
+            Get-Content "$env:RUNNER_TEMP\eventpulse-api.log" -ErrorAction SilentlyContinue
+
+            Write-Host "API errors:"
             Get-Content "$env:RUNNER_TEMP\eventpulse-api-error.log" -ErrorAction SilentlyContinue
+
+            Write-Host "Frontend standard output:"
+            Get-Content "$env:RUNNER_TEMP\eventpulse-web.log" -ErrorAction SilentlyContinue
+
+            Write-Host "Frontend errors:"
             Get-Content "$env:RUNNER_TEMP\eventpulse-web-error.log" -ErrorAction SilentlyContinue
+
             throw "EventPulse API or frontend failed to start."
           }
 
+          Write-Host "EventPulse API and frontend are responding successfully."
+
       - name: Run Playwright E2E tests
+        env:
+          EVENTPULSE_WEB_URL: http://127.0.0.1:5002
         run: dotnet test tests/EventPulse.Tests.E2E/EventPulse.Tests.E2E.csproj --configuration Release --no-build
+
+      - name: Show application logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          Write-Host "API standard output:"
+          Get-Content "$env:RUNNER_TEMP\eventpulse-api.log" -ErrorAction SilentlyContinue
+
+          Write-Host "API errors:"
+          Get-Content "$env:RUNNER_TEMP\eventpulse-api-error.log" -ErrorAction SilentlyContinue
+
+          Write-Host "Frontend standard output:"
+          Get-Content "$env:RUNNER_TEMP\eventpulse-web.log" -ErrorAction SilentlyContinue
+
+          Write-Host "Frontend errors:"
+          Get-Content "$env:RUNNER_TEMP\eventpulse-web-error.log" -ErrorAction SilentlyContinue
