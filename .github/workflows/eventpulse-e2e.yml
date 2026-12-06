@@ -1,0 +1,110 @@
+
+name: EventPulse E2E Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'test/**'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 5
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 5.0.x
+
+      - name: Restore solution
+        run: dotnet restore EventPulse.sln
+
+      - name: Build solution
+        run: dotnet build EventPulse.sln --configuration Release --no-restore
+
+      - name: Run unit tests
+        run: dotnet test tests/EventPulse.Tests.Unit/EventPulse.Tests.Unit.csproj --configuration Release --no-build
+
+      - name: Run integration tests
+        run: dotnet test tests/EventPulse.Tests.Integration/EventPulse.Tests.Integration.csproj --configuration Release --no-build
+
+      - name: Install Playwright Chromium
+        shell: pwsh
+        run: |
+          & "tests/EventPulse.Tests.E2E/bin/Release/net5.0/playwright.ps1" install chromium
+
+      - name: Start EventPulse API and frontend
+        shell: pwsh
+        run: |
+          $env:ASPNETCORE_ENVIRONMENT = "Development"
+
+          # Start API on port 5000
+          $env:ASPNETCORE_URLS = "http://localhost:5000"
+
+          Start-Process -FilePath "dotnet" -ArgumentList @(
+            "run",
+            "--project", "src/EventPulse.Api/EventPulse.Api.csproj",
+            "--configuration", "Release",
+            "--no-build",
+            "--no-launch-profile"
+          ) -PassThru `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\eventpulse-api.log" `
+            -RedirectStandardError "$env:RUNNER_TEMP\eventpulse-api-error.log"
+
+          # Start frontend on port 5002 and configure its API URL
+          $env:ASPNETCORE_URLS = "http://localhost:5002"
+          $env:ApiBaseUrl = "http://localhost:5000"
+
+          Start-Process -FilePath "dotnet" -ArgumentList @(
+            "run",
+            "--project", "src/EventPulse.Web/EventPulse.Web.csproj",
+            "--configuration", "Release",
+            "--no-build",
+            "--no-launch-profile"
+          ) -PassThru `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\eventpulse-web.log" `
+            -RedirectStandardError "$env:RUNNER_TEMP\eventpulse-web-error.log"
+
+          # Wait for both applications to become available
+          $apiReady = $false
+          $webReady = $false
+          $deadline = (Get-Date).AddSeconds(60)
+
+          while ((Get-Date) -lt $deadline -and (-not $apiReady -or -not $webReady)) {
+            if (-not $apiReady) {
+              try {
+                $response = Invoke-WebRequest -Uri "http://localhost:5000/swagger/v1/swagger.json" -TimeoutSec 5
+                $apiReady = ($response.StatusCode -eq 200)
+              }
+              catch {}
+            }
+
+            if (-not $webReady) {
+              try {
+                $response = Invoke-WebRequest -Uri "http://localhost:5002/" -TimeoutSec 5
+                $webReady = ($response.StatusCode -eq 200)
+              }
+              catch {}
+            }
+
+            if (-not $apiReady -or -not $webReady) {
+              Start-Sleep -Seconds 2
+            }
+          }
+
+          if (-not $apiReady -or -not $webReady) {
+            Get-Content "$env:RUNNER_TEMP\eventpulse-api-error.log" -ErrorAction SilentlyContinue
+            Get-Content "$env:RUNNER_TEMP\eventpulse-web-error.log" -ErrorAction SilentlyContinue
+            throw "EventPulse API or frontend failed to start."
+          }
+
+      - name: Run Playwright E2E tests
+        run: dotnet test tests/EventPulse.Tests.E2E/EventPulse.Tests.E2E.csproj --configuration Release --no-build
