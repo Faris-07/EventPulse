@@ -1,4 +1,3 @@
-
 using System;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -55,9 +54,10 @@ namespace EventPulse.Tests.E2E
                 baseUrl = "http://localhost:5002";
             }
 
-            // Open the EventPulse application.
+            // Open the EventPulse application and wait for Blazor Server interactivity.
             await _ticketSelectionPage.NavigateAsync(baseUrl);
             await _ticketSelectionPage.WaitForPageHeadingAsync();
+            await _ticketSelectionPage.WaitForInteractivityAsync();
 
             // Select General Admission tickets.
             await _ticketSelectionPage.SelectTicketTypeAsync("GA");

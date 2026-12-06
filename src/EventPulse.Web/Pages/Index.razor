@@ -1,4 +1,3 @@
-
 @page "/"
 @using System
 @using System.Net
@@ -11,6 +10,14 @@
 @implements IDisposable
 
 <div class="eventpulse-page">
+
+    <span data-testid="blazor-ready"
+          hidden="@(!isInteractive)"
+          aria-hidden="true"
+          style="position: absolute; left: -10000px;">
+        Interactive
+    </span>
+
     <main class="ticket-shell" aria-labelledby="page-title">
         <p class="eyebrow">EVENTPULSE · TICKET RESERVATION</p>
         <h1 id="page-title">Choose your tickets</h1>
@@ -128,6 +135,8 @@
 </div>
 
 @code {
+    private bool isInteractive;
+
     private string selectedTicketType = "VIP";
     private int quantity = 1;
 
@@ -146,6 +155,15 @@
 
     private bool IsHoldActive =>
         activeHold != null && !isHoldExpired;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            isInteractive = true;
+            StateHasChanged();
+        }
+    }
 
     private decimal SelectedTicketPrice
     {

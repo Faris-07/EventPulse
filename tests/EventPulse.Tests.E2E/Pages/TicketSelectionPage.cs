@@ -1,4 +1,3 @@
-
 using Microsoft.Playwright;
 using System.Threading.Tasks;
 
@@ -17,6 +16,9 @@ namespace EventPulse.Tests.E2E.Pages
             _page.GetByRole(
                 AriaRole.Heading,
                 new PageGetByRoleOptions { Name = "Choose your tickets" });
+
+        private ILocator InteractiveReady =>
+            _page.GetByTestId("blazor-ready");
 
         private ILocator TicketType =>
             _page.GetByTestId("ticket-type");
@@ -54,6 +56,16 @@ namespace EventPulse.Tests.E2E.Pages
                 {
                     State = WaitForSelectorState.Visible,
                     Timeout = 10000
+                });
+        }
+
+        public Task WaitForInteractivityAsync()
+        {
+            return InteractiveReady.WaitForAsync(
+                new LocatorWaitForOptions
+                {
+                    State = WaitForSelectorState.Visible,
+                    Timeout = 15000
                 });
         }
 
